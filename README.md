@@ -41,6 +41,15 @@ Esto sirve el sitio estático tal cual, incluyendo `proyectos/shop/` (ya compila
 
 ---
 
+## Ajustes rápidos
+
+- **WhatsApp**: el número va en `js/main.js`, constante `WHATSAPP_NUMBER` (formato `549` + característica sin 0 + número sin 15, todo junto). Mientras esté vacía no aparece ni el botón flotante ni la columna en Contacto.
+- **Intro (claqueta con timecode)**: sale una vez por sesión, solo en la home. Para volver a verla: abrir una pestaña nueva, o en la consola `sessionStorage.clear()`.
+- **Transición entre los destacados**: `data-transition="film"` (tira de película) o `"corte"` en la `<section class="featured">` de `index.html`. Para comparar sin tocar código: `/?transicion=corte`.
+- **Vista previa al compartir** (WhatsApp, Instagram): `assets/img/og-image.jpg` en la home y el listado; cada proyecto usa su portada. Las etiquetas `og:` están en el `<head>` de cada página.
+
+---
+
 ## Cómo seguir agregando proyectos nuevos
 
 1. **Portada**: exportá/recortá una imagen de portada (JPG, ideal menos de 300KB — redimensionar a un ancho de ~1200-1600px y calidad 80-85). Guardala en `assets/img/covers/nombre-proyecto.jpg`.

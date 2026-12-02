@@ -494,10 +494,26 @@
    /* ============================================
       PROYECTO DESTACADO
       ============================================ */
-   .featured { position: relative; height: 220vh; background: var(--bg); }
-   .featured__sticky { position: sticky; top: 0; height: 100vh; overflow: hidden; }
+   /* Dos destacados en un mismo pin. js/main.js escribe en la sección:
+      --wipe (cuánto le falta al slide 2 para tapar al 1), --t (0→1, avance
+      del corte) y --seg1/--seg2 (relleno del contador). */
+   .featured { position: relative; height: 430vh; background: var(--bg); }
+   .featured__sticky { position: sticky; top: 0; height: 100vh; overflow: hidden; background: #000; }
+   .featured__slide { position: absolute; inset: 0; }
+   .featured__slide--2 {
+     z-index: 2;
+     clip-path: inset(var(--wipe, 100%) 0 0 0);
+     will-change: clip-path;
+   }
+   /* El slide 1 "se va" hacia arriba y se apaga mientras entra el corte */
+   .featured__slide--1 .featured__media {
+     transform: translateY(calc(var(--t, 0) * -8vh));
+     filter: brightness(calc(1 - var(--t, 0) * 0.6));
+   }
+   .featured__slide--1 .featured__content { opacity: calc(1 - var(--t, 0) * 2.2); }
    .featured__media { position: absolute; inset: 0; overflow: hidden; background: #000; }
-   .featured__media img { position: absolute; inset: 0; width: 100%; height: 100%; }
+   .featured__media img,
+   .featured__media video { position: absolute; inset: 0; width: 100%; height: 100%; }
    /* El zoom que mueve el scroll (--fscale) va en el "-frame" de afuera,
       no en la imagen misma. */
    .featured__media-fg-frame {
@@ -508,19 +524,62 @@
    .featured__media-fg {
      object-fit: cover; object-position: center;
      filter: brightness(0.72) saturate(1.15);
-     /* sin grayscale a propósito: es la única pieza del sitio a color */
+     /* sin grayscale a propósito: los destacados son las únicas piezas a color */
+   }
+   /* CERO CERO ya viene low-key de color: sin oscurecerlo y con un scrim
+      más suave arriba para que la imagen respire */
+   .featured__media-still { filter: brightness(1.15) contrast(1.04) saturate(1.1); }
+   .featured__slide--2 .featured__scrim {
+     background: linear-gradient(180deg, rgba(11,11,10,0.25) 0%, rgba(11,11,10,0) 30%, rgba(11,11,10,0.35) 66%, rgba(11,11,10,0.9) 100%);
    }
    .featured__scrim {
      position: absolute; inset: 0;
      background: linear-gradient(180deg, rgba(11,11,10,0.35) 0%, rgba(11,11,10,0.15) 32%, rgba(11,11,10,0.55) 68%, rgba(11,11,10,0.94) 100%);
    }
    .featured__tag {
-     position: absolute; top: calc(var(--nav-h) + 24px); right: var(--gutter); z-index: 3;
+     position: absolute; top: calc(var(--nav-h) + 24px); right: var(--gutter); z-index: 5;
      display: flex; align-items: center; gap: 8px;
      font-family: var(--f-mono); font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase;
      color: var(--ink); background: rgba(11,11,10,0.55); border: 1px solid var(--line); border-radius: 999px;
      padding: 7px 14px 7px 12px; backdrop-filter: blur(6px);
    }
+   /* Contador 01 — 02 con dos segmentos que se llenan con el scroll */
+   .featured__counter {
+     position: absolute; top: calc(var(--nav-h) + 24px); left: var(--gutter); z-index: 5;
+     display: flex; align-items: center; gap: 12px;
+     font-family: var(--f-mono); font-size: 11px; letter-spacing: 0.08em; color: var(--ink-muted);
+     padding: 8px 0;
+   }
+   .featured__counter-num { color: var(--ink); min-width: 2ch; }
+   .featured__counter-bar { display: flex; gap: 4px; }
+   .featured__counter-bar span {
+     position: relative; width: clamp(28px, 5vw, 56px); height: 2px; background: rgba(237,231,219,0.18); overflow: hidden;
+   }
+   .featured__counter-bar span::after {
+     content: ""; position: absolute; inset: 0; background: var(--rec);
+     transform-origin: left;
+   }
+   .featured__counter-bar span:first-child::after { transform: scaleX(var(--seg1, 0)); }
+   .featured__counter-bar span:last-child::after { transform: scaleX(var(--seg2, 0)); }
+
+   /* Playhead: línea roja en el borde del corte, con timecode */
+   .featured__playhead {
+     position: absolute; left: 0; right: 0; z-index: 4;
+     top: var(--wipe, 100%);
+     height: 2px; margin-top: -1px;
+     background: var(--rec);
+     box-shadow: 0 0 18px 2px rgba(230,63,46,0.55);
+     opacity: 0; transition: opacity 0.25s linear;
+     pointer-events: none;
+   }
+   .featured.is-cutting .featured__playhead { opacity: 1; }
+   .featured__timecode {
+     position: absolute; right: var(--gutter); bottom: 10px;
+     font-family: var(--f-mono); font-size: 11px; letter-spacing: 0.1em;
+     color: var(--ink); background: var(--rec); padding: 4px 8px; border-radius: 3px;
+     font-variant-numeric: tabular-nums;
+   }
+
    .featured__content { position: relative; z-index: 3; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; padding-bottom: clamp(40px, 7vw, 88px); }
    .featured__eyebrow { font-family: var(--f-mono); font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--rec); margin-bottom: 14px; }
    .featured__title {
@@ -544,7 +603,7 @@
    }
    .featured__cta:hover { background: var(--rec); color: var(--ink); }
    .featured__scroll {
-     position: absolute; right: var(--gutter); bottom: 32px; z-index: 3;
+     position: absolute; right: var(--gutter); bottom: 32px; z-index: 5;
      display: flex; align-items: center; gap: 10px;
      font-family: var(--f-mono); font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase;
      color: var(--ink-faint);
@@ -556,20 +615,82 @@
      background: var(--ink-faint);
      animation: scrollLine 1.8s ease-in-out infinite;
    }
-   .featured.is-beat-2 .featured__title,
-   .featured.is-beat-2 .featured__desc { opacity: 1; transform: translateY(0); }
-   .featured.is-beat-3 .featured__cta { opacity: 1; transform: translateY(0); }
-   .featured.is-beat-3 .featured__scroll { opacity: 1; }
+   .featured__slide.is-beat-2 .featured__title,
+   .featured__slide.is-beat-2 .featured__desc { opacity: 1; transform: translateY(0); }
+   .featured__slide.is-beat-3 .featured__cta { opacity: 1; transform: translateY(0); }
+   .featured.is-hint .featured__scroll { opacity: 1; }
+   /* El slide tapado no recibe clicks */
+   .featured.is-on-2 .featured__slide--1 { pointer-events: none; }
+   .featured:not(.is-on-2) .featured__slide--2 { pointer-events: none; }
 
    @media (max-width: 700px) {
-     .featured { height: 165vh; }
+     .featured { height: 330vh; }
      .featured__scroll { display: none; }
    }
    @media (prefers-reduced-motion: reduce) {
      .featured { height: auto; }
-     .featured__sticky { position: relative; height: 86vh; }
+     .featured__sticky { position: relative; height: auto; }
+     .featured__slide { position: relative; height: 86vh; }
+     .featured__slide--2 { clip-path: none; pointer-events: auto !important; }
+     .featured__slide--1 { pointer-events: auto !important; }
+     .featured__slide--1 .featured__media { transform: none; filter: none; }
+     .featured__slide--1 .featured__content { opacity: 1; }
+     .featured__playhead, .featured__counter { display: none; }
      .featured__title, .featured__desc, .featured__cta, .featured__scroll { opacity: 1; transform: none; transition: none; }
      .featured__media-fg-frame { transform: none; }
+   }
+
+
+   /* ---- Variante "film": tira de película horizontal ----
+      La tira entera (los dos destacados + la base con perforaciones) se
+      achica, se desliza hacia la izquierda un cuadro y vuelve a llenar la
+      pantalla. js/main.js escribe --tx (px) y --ts (escala). */
+   .featured__track { position: absolute; inset: 0; }
+   .featured__film { display: none; }
+   .featured[data-transition="film"] { --gap: 4vw; --band: 9vh; }
+   .featured[data-transition="film"] .featured__track {
+     transform: translateX(var(--tx, 0px)) scale(var(--ts, 1));
+     will-change: transform;
+   }
+   .featured[data-transition="film"] .featured__film {
+     display: block;
+     position: absolute; left: calc(var(--gap) * -1); top: calc(var(--band) * -1); bottom: calc(var(--band) * -1);
+     width: calc(200% + var(--gap) * 3);
+     background-color: #17130e;
+     /* perforaciones: dos hileras de agujeros, arriba y abajo */
+     background-image:
+       repeating-linear-gradient(90deg, rgba(237,231,219,0.9) 0 16px, transparent 16px 40px),
+       repeating-linear-gradient(90deg, rgba(237,231,219,0.9) 0 16px, transparent 16px 40px);
+     background-size: 100% calc(var(--band) * 0.32), 100% calc(var(--band) * 0.32);
+     background-position: 0 calc(var(--band) * 0.34), 0 calc(100% - var(--band) * 0.34);
+     background-repeat: no-repeat;
+     box-shadow: 0 30px 80px rgba(0,0,0,0.6);
+   }
+   .featured__film-code {
+     position: absolute; bottom: calc(var(--band) * 0.06);
+     font-family: var(--f-mono); font-size: 10px; letter-spacing: 0.14em;
+     color: #e8a33d; opacity: 0.85; white-space: nowrap;
+   }
+   .featured[data-transition="film"] .featured__slide--2 {
+     left: calc(100% + var(--gap)); right: calc(-100% - var(--gap));
+     clip-path: none;
+   }
+   .featured[data-transition="film"] .featured__slide--1 .featured__media { transform: none; filter: none; }
+   .featured[data-transition="film"] .featured__slide--1 .featured__content { opacity: 1; }
+   .featured[data-transition="film"] .featured__playhead { display: none; }
+   .featured__tag, .featured__counter { transition: opacity 0.35s var(--ease); }
+   .featured[data-transition="film"].is-cutting .featured__tag,
+   .featured[data-transition="film"].is-cutting .featured__counter { opacity: 0; }
+   /* durante el viaje los cuadros quedan "proyectados": esquinas apenas redondeadas */
+   .featured[data-transition="film"].is-cutting .featured__slide { border-radius: 6px; overflow: hidden; }
+   @media (max-width: 700px) {
+     .featured[data-transition="film"] { --band: 7vh; }
+     .featured__film-code { font-size: 8px; }
+   }
+   @media (prefers-reduced-motion: reduce) {
+     .featured[data-transition="film"] .featured__track { transform: none; position: relative; }
+     .featured[data-transition="film"] .featured__slide--2 { left: 0; right: 0; }
+     .featured[data-transition="film"] .featured__film { display: none; }
    }
 
    /* ============================================
@@ -1498,3 +1619,103 @@
    .about__quote--yes.reveal-pop {
      animation-delay: 0.85s;
    }
+   /* ============================================
+      INTRO — claqueta con timecode (solo en la home)
+      js/main.js corre el timecode y después hace el "corte": la línea roja
+      cruza la pantalla y la intro se cierra hacia el centro.
+      ============================================ */
+   .intro { display: none; }
+   html.is-intro { overflow: hidden; }
+   html.is-intro .intro,
+   .intro.is-running {
+     position: fixed; inset: 0; z-index: 10000;
+     display: grid; place-items: center;
+     background: #000; color: var(--ink);
+     clip-path: inset(0 0 0 0);
+   }
+   .intro.is-out {
+     clip-path: inset(50% 0 50% 0);
+     transition: clip-path 0.6s cubic-bezier(0.76, 0, 0.24, 1);
+   }
+   html.no-intro .intro { display: none !important; }
+   .intro__tc {
+     font-family: var(--f-mono); font-weight: 500;
+     font-size: clamp(34px, 7.5vw, 104px); letter-spacing: 0.04em;
+     font-variant-numeric: tabular-nums;
+   }
+   .intro__top, .intro__bottom {
+     position: absolute; left: clamp(36px, 6vw, 72px); right: clamp(36px, 6vw, 72px);
+     display: flex; align-items: center; gap: 8px;
+     font-family: var(--f-mono); font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase;
+   }
+   .intro__top { top: clamp(36px, 6vw, 64px); color: var(--ink); }
+   .intro__top .rec-dot { animation: blink 0.8s steps(1) infinite; }
+   .intro__bottom { bottom: clamp(36px, 6vw, 64px); justify-content: space-between; color: var(--ink-muted); }
+   .intro__corner {
+     position: absolute; width: 26px; height: 26px;
+     border: 0 solid var(--ink-faint);
+   }
+   .intro__corner--tl { top: 20px; left: 20px; border-top-width: 1px; border-left-width: 1px; }
+   .intro__corner--tr { top: 20px; right: 20px; border-top-width: 1px; border-right-width: 1px; }
+   .intro__corner--bl { bottom: 20px; left: 20px; border-bottom-width: 1px; border-left-width: 1px; }
+   .intro__corner--br { bottom: 20px; right: 20px; border-bottom-width: 1px; border-right-width: 1px; }
+   .intro__line {
+     position: absolute; left: 0; right: 0; top: 50%; height: 2px; margin-top: -1px;
+     background: var(--rec); box-shadow: 0 0 18px 2px rgba(230,63,46,0.55);
+     transform: scaleX(0); transform-origin: left;
+   }
+   .intro.is-cut .intro__line { transform: scaleX(1); transition: transform 0.32s cubic-bezier(0.65, 0, 0.35, 1); }
+   .intro.is-cut .intro__tc { color: var(--rec); }
+
+   /* ============================================
+      SCROLL SUAVE (Lenis) — clases que agrega la librería
+      ============================================ */
+   html.lenis, html.lenis body { height: auto; }
+   .lenis.lenis-smooth { scroll-behavior: auto !important; }
+   .lenis.lenis-stopped { overflow: hidden; }
+
+   /* ============================================
+      GRANO DE PELÍCULA — textura sutil sobre todo el sitio
+      ============================================ */
+   body::after {
+     content: "";
+     position: fixed; inset: -50%;
+     z-index: 9990; pointer-events: none;
+     opacity: 0.07;
+     background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix type='saturate' values='0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+     animation: grain 0.8s steps(5) infinite;
+   }
+   @keyframes grain {
+     0%   { transform: translate(0, 0); }
+     20%  { transform: translate(-4%, 3%); }
+     40%  { transform: translate(3%, -5%); }
+     60%  { transform: translate(-6%, -2%); }
+     80%  { transform: translate(5%, 4%); }
+     100% { transform: translate(0, 0); }
+   }
+   @media (prefers-reduced-motion: reduce) {
+     body::after { animation: none; }
+   }
+
+   /* ============================================
+      WHATSAPP — botón flotante + columna en Contacto
+      Solo aparecen si hay número cargado en js/main.js (WHATSAPP_NUMBER).
+      ============================================ */
+   .wa-float {
+     position: fixed; right: var(--gutter); bottom: 24px; z-index: 900;
+     display: grid; place-items: center;
+     width: 52px; height: 52px; border-radius: 50%;
+     background: rgba(11,11,10,0.72); border: 1px solid var(--line);
+     backdrop-filter: blur(8px);
+     color: var(--ink); text-decoration: none;
+     transform: translateY(0); opacity: 1;
+     transition: opacity 0.35s var(--ease), transform 0.35s var(--ease), border-color 0.25s var(--ease), background 0.25s var(--ease), color 0.25s var(--ease);
+   }
+   .wa-float svg { width: 22px; height: 22px; }
+   .wa-float:hover { border-color: #25d366; background: rgba(37,211,102,0.12); color: #25d366; }
+   .wa-float.is-hidden { opacity: 0; transform: translateY(16px); pointer-events: none; }
+   @media (max-width: 700px) {
+     .wa-float { bottom: 16px; width: 48px; height: 48px; }
+   }
+   .contact__whatsapp:hover, .contact__whatsapp:focus-visible { color: #25d366; }
+   .contact__col[hidden] { display: none; }

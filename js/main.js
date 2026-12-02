@@ -2,6 +2,12 @@
 // TOMAS PEÑA — main.js
 // ============================================
 
+/* ---- Configuración ----
+   WHATSAPP_NUMBER: número con código de país, sin "+", espacios ni guiones
+   (Argentina: 549 + característica sin 0 + número sin 15 → "5493431234567").
+   Mientras esté vacío, los botones de WhatsApp no se muestran. */
+const WHATSAPP_NUMBER = '5491125246075';
+
 /* ---- Siempre arrancar arriba en un refresh ----
    Por default, el navegador restaura el scroll donde quedó antes de
    recargar. Con secciones con animación ligada al scroll (como
@@ -12,6 +18,33 @@ if ('scrollRestoration' in history) {
   history.scrollRestoration = 'manual';
 }
 window.scrollTo(0, 0);
+
+/* ---- Scroll suave (Lenis) ----
+   La librería se carga desde un <script> en cada página. Si no está (sin
+   conexión al CDN) o el usuario pidió menos movimiento, queda el scroll
+   nativo y todo sigue funcionando igual. En touch Lenis deja el scroll
+   nativo del celular a propósito. */
+const lenis = (() => {
+  if (!window.Lenis || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return null;
+  const l = new window.Lenis({ lerp: 0.1, wheelMultiplier: 1 });
+  const raf = (time) => { l.raf(time); requestAnimationFrame(raf); };
+  requestAnimationFrame(raf);
+  if (document.documentElement.classList.contains('is-intro')) l.stop();
+
+  // Links internos (#proyectos, /#contacto estando en la home, etc.)
+  document.addEventListener('click', (e) => {
+    const link = e.target.closest('a[href*="#"]');
+    if (!link) return;
+    const url = new URL(link.getAttribute('href'), location.href);
+    if (url.pathname !== location.pathname || !url.hash) return;
+    const target = document.querySelector(url.hash);
+    if (!target) return;
+    e.preventDefault();
+    l.scrollTo(target, { duration: 1.4 });
+    history.pushState(null, '', url.hash);
+  });
+  return l;
+})();
 
 document.addEventListener('DOMContentLoaded', () => {
 
@@ -307,28 +340,208 @@ document.addEventListener('DOMContentLoaded', () => {
 })();
 
 /* ============================================
-   PROYECTO DESTACADO — scroll cinematográfico
+   PROYECTOS DESTACADOS — scroll cinematográfico + "corte" al segundo
+   --------------------------------------------
+   Toda la sección es un solo pin. El avance del scroll (p, 0→1) se reparte:
+     0.00 – CUT_START  → McDonald's: zoom lento + aparecen título y botón
+     CUT_START – CUT_END → la transición: "film" (la tira de película se
+                          achica y se desliza un cuadro) o "corte" (CERO
+                          CERO entra desde abajo con el playhead rojo)
+     CUT_END – 1.00    → CERO CERO: aparecen título y botón
+   Si el usuario frena a mitad del corte, se completa solo hacia el lado
+   al que venía scrolleando (así "un scroll más" alcanza para pasar).
    ============================================ */
 (function () {
   const featured = document.getElementById('featured');
   if (!featured) return;
 
-  const media = featured.querySelector('.featured__media');
+  const slide1 = featured.querySelector('.featured__slide--1');
+  const slide2 = featured.querySelector('.featured__slide--2');
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if (reduced || !media) return;
+  if (!slide1 || !slide2) return;
 
+  // Transición entre destacados: "film" (tira de película) o "corte".
+  // ?transicion=corte / ?transicion=film en la URL pisa lo del HTML.
+  const forced = new URLSearchParams(location.search).get('transicion');
+  if (forced === 'film' || forced === 'corte') featured.dataset.transition = forced;
+  const isFilm = () => featured.dataset.transition === 'film';
+
+  if (reduced) {
+    [slide1, slide2].forEach(s => s.classList.add('is-beat-2', 'is-beat-3'));
+    return;
+  }
+
+  const track = featured.querySelector('.featured__track');
+  const smooth = (a, b, v) => { const x = clamp01((v - a) / (b - a)); return x * x * (3 - 2 * x); };
+
+  const media1 = slide1.querySelector('.featured__media-fg-frame');
+  const media2 = slide2.querySelector('.featured__media-fg-frame');
+  const counterNum = featured.querySelector('.featured__counter-num');
+  const timecode = featured.querySelector('.featured__timecode');
+  const scrollLabel = featured.querySelector('.featured__scroll-label');
+
+  const CUT_START = 0.42;
+  const CUT_END = 0.64;
+  const clamp01 = (v) => Math.min(1, Math.max(0, v));
+  const pad = (n) => String(n).padStart(2, '0');
+
+  let lastY = window.scrollY;
+  let dir = 1;
   let ticking = false;
-  function update() {
+
+  function metrics() {
     const rect = featured.getBoundingClientRect();
     const scrollable = rect.height - window.innerHeight;
-    const progress = Math.min(1, Math.max(0, -rect.top / scrollable));
-    media.style.setProperty('--fscale', (1 + progress * 0.1).toFixed(3));
-    featured.classList.toggle('is-beat-2', progress > 0.3);
-    featured.classList.toggle('is-beat-3', progress > 0.62);
+    return { rect, scrollable, p: clamp01(-rect.top / scrollable) };
+  }
+
+  function update() {
+    const { rect, p } = metrics();
+    const t = clamp01((p - CUT_START) / (CUT_END - CUT_START));
+    const eased = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+
+    // Slide 1
+    if (media1) media1.style.setProperty('--fscale', (1 + clamp01(p / CUT_START) * 0.1).toFixed(3));
+    slide1.classList.toggle('is-beat-2', p > 0.1);
+    slide1.classList.toggle('is-beat-3', p > 0.24);
+
+    // Corte
+    featured.style.setProperty('--t', eased.toFixed(4));
+    featured.style.setProperty('--wipe', ((1 - eased) * 100).toFixed(2) + '%');
+    if (track && isFilm()) {
+      // achica (0–30%), viaja un cuadro (15–85%), vuelve a llenar (70–100%)
+      const shrink = smooth(0, 0.3, t) - smooth(0.7, 1, t);
+      const ts = 1 - shrink * 0.24;
+      const gap = window.innerWidth * 0.04;
+      const travel = smooth(0.15, 0.85, t);
+      featured.style.setProperty('--ts', ts.toFixed(4));
+      featured.style.setProperty('--tx', (-travel * (window.innerWidth + gap) * ts).toFixed(1) + 'px');
+    }
+    featured.classList.toggle('is-cutting', t > 0.001 && t < 0.999);
+    featured.classList.toggle('is-on-2', t > 0.5);
+    if (media2 && isFilm()) media2.style.setProperty('--fscale', (1 + clamp01((p - CUT_END) / (1 - CUT_END)) * 0.06).toFixed(3));
+    else if (media2) media2.style.setProperty('--fscale', (1.12 - eased * 0.12 + clamp01((p - CUT_END) / (1 - CUT_END)) * 0.05).toFixed(3));
+    if (timecode && t > 0 && t < 1) {
+      // timecode "de edición": corre con el corte, 25 fps
+      const frames = Math.round(t * 25 * 4);
+      timecode.textContent = `00:00:${pad(Math.floor(frames / 25))}:${pad(frames % 25)}`;
+    }
+
+    // Slide 2
+    slide2.classList.toggle('is-beat-2', p > CUT_END + 0.04);
+    slide2.classList.toggle('is-beat-3', p > CUT_END + 0.12);
+
+    // Contador y pista de scroll
+    featured.style.setProperty('--seg1', clamp01(p / CUT_START).toFixed(3));
+    featured.style.setProperty('--seg2', clamp01((p - CUT_START) / (1 - CUT_START)).toFixed(3));
+    if (counterNum) counterNum.textContent = t > 0.5 ? '02' : '01';
+    const hintOn1 = p > 0.3 && p < CUT_START;
+    const hintOn2 = p > CUT_END + 0.18;
+    featured.classList.toggle('is-hint', hintOn1 || hintOn2);
+    if (scrollLabel) scrollLabel.textContent = hintOn1 ? 'Siguiente destacado' : 'Seguir scrolleando';
+
     ticking = false;
   }
+
+  // Auto-completar el corte cuando el scroll se detiene a mitad de camino
+  let idleTimer = null;
+  let autoScrolling = false;
+  function settle() {
+    const { rect, scrollable, p } = metrics();
+    if (p <= CUT_START + 0.005 || p >= CUT_END - 0.005) return;
+    const targetP = dir > 0 ? CUT_END + 0.02 : CUT_START - 0.02;
+    const sectionTop = window.scrollY + rect.top;
+    autoScrolling = true;
+    const top = sectionTop + targetP * scrollable;
+    if (lenis) lenis.scrollTo(top, { duration: 0.9 });
+    else window.scrollTo({ top, behavior: 'smooth' });
+    setTimeout(() => { autoScrolling = false; }, 900);
+  }
+
   window.addEventListener('scroll', () => {
+    const y = window.scrollY;
+    if (!autoScrolling && y !== lastY) dir = y > lastY ? 1 : -1;
+    lastY = y;
     if (!ticking) { requestAnimationFrame(update); ticking = true; }
+    clearTimeout(idleTimer);
+    if (!autoScrolling) idleTimer = setTimeout(settle, 160);
   }, { passive: true });
+  window.addEventListener('resize', update);
   update();
+})();
+
+/* ============================================
+   INTRO — claqueta con timecode (solo home, una vez por sesión)
+   ============================================ */
+(function () {
+  const intro = document.getElementById('intro');
+  const root = document.documentElement;
+  if (!intro || !root.classList.contains('is-intro')) return;
+
+  const tc = document.getElementById('introTc');
+  const FPS = 25;
+  const TOTAL_FRAMES = 2 * FPS;      // cuenta hasta 00:00:01:24
+  const DURATION = 1300;             // ms que tarda en contar
+  const pad = (n) => String(n).padStart(2, '0');
+  intro.classList.add('is-running');
+
+  const start = performance.now();
+  const tick = (now) => {
+    const k = Math.min(1, (now - start) / DURATION);
+    const f = Math.min(TOTAL_FRAMES - 1, Math.floor(k * TOTAL_FRAMES));
+    if (tc) tc.textContent = `00:00:${pad(Math.floor(f / FPS))}:${pad(f % FPS)}`;
+    if (k < 1) { requestAnimationFrame(tick); return; }
+
+    // El "corte": la línea roja cruza y la pantalla se cierra hacia el centro
+    intro.classList.add('is-cut');
+    setTimeout(() => {
+      intro.classList.add('is-out');
+      root.classList.remove('is-intro');
+      if (lenis) lenis.start();
+      try { sessionStorage.setItem('tp-intro', '1'); } catch (e) {}
+    }, 380);
+    setTimeout(() => { intro.classList.remove('is-running'); intro.remove(); }, 1050);
+  };
+  requestAnimationFrame(tick);
+})();
+
+/* ============================================
+   WHATSAPP — botón flotante + columna en Contacto
+   ============================================ */
+(function () {
+  if (!WHATSAPP_NUMBER) return;
+
+  // En una página de proyecto, el mensaje ya menciona cuál vio
+  const projectTitle = document.querySelector('.project-hero__title');
+  const msg = projectTitle
+    ? `Hola Tomas, vi tu trabajo de ${projectTitle.textContent.trim()} en tu portfolio y quiero consultarte por un proyecto.`
+    : 'Hola Tomas, vi tu portfolio y quiero consultarte por un proyecto.';
+  const href = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(msg)}`;
+
+  const waContact = document.getElementById('waContact');
+  if (waContact) {
+    waContact.hidden = false;
+    waContact.querySelector('a').href = href;
+  }
+
+  const btn = document.createElement('a');
+  btn.className = 'wa-float';
+  btn.href = href;
+  btn.target = '_blank';
+  btn.rel = 'noopener';
+  btn.setAttribute('aria-label', 'Escribir por WhatsApp');
+  btn.innerHTML = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.2-.4.3-.4.8-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5c-.2 0-.4.1-.6.3-.2.2-.8.8-.8 2s.8 2.3 1 2.5c.1.2 1.7 2.6 4.1 3.6 1.5.7 2.1.7 2.9.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.1-1.2l-.4-.2z"/></svg>';
+  document.body.appendChild(btn);
+
+  // Se esconde en el hero (ya hay CTA) y en Contacto (ya está el link grande)
+  const hero = document.querySelector('.hero');
+  const contact = document.getElementById('contacto');
+  const update = () => {
+    const vh = window.innerHeight;
+    const inHero = hero && hero.getBoundingClientRect().bottom > vh * 0.4;
+    const inContact = contact && contact.getBoundingClientRect().top < vh * 0.8;
+    btn.classList.toggle('is-hidden', !!(inHero || inContact));
+  };
+  update();
+  window.addEventListener('scroll', update, { passive: true });
 })();

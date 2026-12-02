@@ -5,13 +5,45 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Tomas Peña — Editor Audiovisual</title>
   <meta name="description" content="Tomas Peña, editor audiovisual y filmmaker en Paraná, Entre Ríos. Edición de video, color grading, dirección creativa y producción.">
+  <link rel="canonical" href="https://www.xn--tomypea-9za.com/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Tomas Peña">
+  <meta property="og:locale" content="es_AR">
+  <meta property="og:title" content="Tomas Peña — Editor Audiovisual">
+  <meta property="og:description" content="Tomas Peña, editor audiovisual y filmmaker en Paraná, Entre Ríos. Edición de video, color grading, dirección creativa y producción.">
+  <meta property="og:url" content="https://www.xn--tomypea-9za.com/">
+  <meta property="og:image" content="https://www.xn--tomypea-9za.com/assets/img/og-image.jpg">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="assets/img/favicon/favicon.ico" sizes="any">
   <link rel="icon" type="image/png" sizes="32x32" href="assets/img/favicon/favicon-32x32.png">
   <link rel="icon" type="image/png" sizes="16x16" href="assets/img/favicon/favicon-16x16.png">
   <link rel="apple-touch-icon" sizes="180x180" href="assets/img/favicon/apple-touch-icon.png">
   <link rel="stylesheet" href="css/style.css">
+  <!-- Intro: se muestra una sola vez por sesión (al volver de un proyecto no
+       se repite). El timeout es un seguro por si main.js no llega a cargar. -->
+  <script>
+    (function () {
+      var d = document.documentElement, seen = false;
+      try { seen = !!sessionStorage.getItem('tp-intro'); } catch (e) {}
+      if (seen || matchMedia('(prefers-reduced-motion: reduce)').matches) { d.classList.add('no-intro'); return; }
+      d.classList.add('is-intro');
+      setTimeout(function () { d.classList.remove('is-intro'); }, 5000);
+    })();
+  </script>
 </head>
 <body>
+
+  <!-- ============ INTRO (claqueta) ============ -->
+  <div class="intro" id="intro" aria-hidden="true">
+    <span class="intro__corner intro__corner--tl"></span>
+    <span class="intro__corner intro__corner--tr"></span>
+    <span class="intro__corner intro__corner--bl"></span>
+    <span class="intro__corner intro__corner--br"></span>
+    <div class="intro__top"><span class="rec-dot"></span> REC</div>
+    <div class="intro__tc" id="introTc">00:00:00:00</div>
+    <div class="intro__bottom"><span>Tomas Peña</span><span>Editor audiovisual</span></div>
+    <span class="intro__line"></span>
+  </div>
 
   <!-- ============ NAV ============ -->
   <header class="nav" id="nav">
@@ -56,24 +88,71 @@
     </section>
 
     <!-- ============ PROYECTO DESTACADO ============ -->
-    <section class="featured" id="featured">
+    <!-- Dos proyectos destacados dentro de un mismo "pin": McDonald's arma su
+         animación, y con un scroll más entra CERO CERO desde abajo como un
+         corte en la línea de tiempo (la línea roja es el playhead). La lógica
+         está en js/main.js → "PROYECTOS DESTACADOS". -->
+    <!-- data-transition: "film" (tira de película horizontal) o "corte"
+         (CERO CERO entra desde abajo con el playhead rojo). Para comparar
+         sin tocar el código: /?transicion=corte o /?transicion=film -->
+    <section class="featured" id="featured" data-transition="film">
       <div class="featured__sticky">
-        <div class="featured__media">
-          <!-- El zoom del scroll va en este wrapper, no en la imagen de
-               adentro (ver nota en css/style.css). -->
-          <div class="featured__media-fg-frame">
-            <img class="featured__media-fg" src="assets/img/covers/mcdonalds-destacado.jpg" alt="McDonald's — producción audiovisual">
+        <div class="featured__track">
+          <!-- La "película": base con perforaciones arriba y abajo. Solo se ve
+               en la transición "film", cuando la tira se achica. -->
+          <div class="featured__film" aria-hidden="true">
+            <span class="featured__film-code" style="left: 2%">TP 5219 ▸ 01</span>
+            <span class="featured__film-code" style="left: 30%">◂ 01A</span>
+            <span class="featured__film-code" style="left: 52%">TP 5219 ▸ 02</span>
+            <span class="featured__film-code" style="left: 80%">◂ 02A</span>
           </div>
+
+        <article class="featured__slide featured__slide--1" data-slide="1">
+          <div class="featured__media">
+            <!-- El zoom del scroll va en este wrapper, no en la imagen de
+                 adentro (ver nota en css/style.css). -->
+            <div class="featured__media-fg-frame">
+              <img class="featured__media-fg" src="assets/img/covers/mcdonalds-destacado.jpg" alt="McDonald's — producción audiovisual">
+            </div>
+          </div>
+          <div class="featured__scrim"></div>
+          <div class="wrap featured__content">
+            <span class="featured__eyebrow">Selected Work — 01</span>
+            <h2 class="featured__title">McDonald's</h2>
+            <p class="featured__desc">Producción audiovisual para McDonald's.</p>
+            <a class="featured__cta" href="/proyectos/mcdonalds.html">Ver proyecto completo →</a>
+          </div>
+        </article>
+
+        <article class="featured__slide featured__slide--2" data-slide="2">
+          <div class="featured__media">
+            <div class="featured__media-fg-frame">
+              <img class="featured__media-fg featured__media-still" src="assets/img/covers/cero-cero-destacado.jpg" alt="Cero Cero — producción audiovisual">
+            </div>
+          </div>
+          <div class="featured__scrim"></div>
+          <div class="wrap featured__content">
+            <span class="featured__eyebrow">Selected Work — 02</span>
+            <h2 class="featured__title">Cero Cero</h2>
+            <p class="featured__desc">Producción audiovisual.</p>
+            <a class="featured__cta" href="/proyectos/cero-cero.html">Ver proyecto completo →</a>
+          </div>
+        </article>
+
         </div>
-        <div class="featured__scrim"></div>
+
+        <!-- Playhead: el borde del corte entre los dos destacados -->
+        <div class="featured__playhead" aria-hidden="true">
+          <span class="featured__timecode">00:00:00:00</span>
+        </div>
+
         <div class="featured__tag"><span class="rec-dot"></span> Proyecto destacado</div>
-        <div class="wrap featured__content">
-          <span class="featured__eyebrow">Selected Work — 01</span>
-          <h2 class="featured__title">McDonald's</h2>
-          <p class="featured__desc">Producción audiovisual para McDonald's.</p>
-          <a class="featured__cta" href="/proyectos/mcdonalds.html">Ver proyecto completo →</a>
+        <div class="featured__counter" aria-hidden="true">
+          <span class="featured__counter-num">01</span>
+          <span class="featured__counter-bar"><span></span><span></span></span>
+          <span>02</span>
         </div>
-        <div class="featured__scroll"><span class="line"></span> Seguir scrolleando</div>
+        <div class="featured__scroll"><span class="line"></span> <span class="featured__scroll-label">Seguir scrolleando</span></div>
       </div>
     </section>
 
@@ -85,22 +164,23 @@
         </div>
 
         <div class="work-grid">
-          <a href="/proyectos/heredero-gin.html" class="work-card reveal">
+          <a href="/proyectos/hyrox-juana-uranga.html" class="work-card reveal">
             <div class="work-card__frame">
-              <img src="assets/img/covers/heredero-gin.jpg" alt="Heredero Gin — producción audiovisual">
+              <img src="assets/img/covers/hyrox-juana-uranga.jpg" alt="HYROX — Juana Uranga — producción audiovisual">
             </div>
             <div class="work-card__meta">
-              <span class="work-card__title">Heredero Gin 0.0</span>
+              <span class="work-card__title">HYROX</span>
+              <span class="work-card__subtitle">Juana Uranga</span>
               <span class="work-card__tag">Edición</span>
             </div>
           </a>
 
-          <a href="/proyectos/luzu-vlog.html" class="work-card reveal">
+          <a href="/proyectos/roze.html" class="work-card reveal">
             <div class="work-card__frame">
-              <img src="assets/img/covers/luzu-trailer.jpg" alt="Luzu Trailer — producción audiovisual">
+              <img src="assets/img/covers/roze.jpg" alt="Roze — after movie">
             </div>
             <div class="work-card__meta">
-              <span class="work-card__title">Luzu</span>
+              <span class="work-card__title">Roze</span>
               <span class="work-card__tag">Edición</span>
             </div>
           </a>
@@ -259,6 +339,9 @@
     <section class="marquee reveal" aria-label="Portadas de proyectos">
       <div class="marquee__track">
         <div class="marquee__group">
+          <div class="marquee__item"><img src="assets/img/covers/cero-cero.jpg" alt="Cero Cero" loading="lazy"></div>
+          <div class="marquee__item"><img src="assets/img/covers/hyrox-juana-uranga.jpg" alt="HYROX — Juana Uranga" loading="lazy"></div>
+          <div class="marquee__item"><img src="assets/img/covers/roze.jpg" alt="Roze" loading="lazy"></div>
           <div class="marquee__item"><img src="assets/img/covers/heredero-gin.jpg" alt="Heredero 0.0 Nuevo Gin" loading="lazy"></div>
           <div class="marquee__item"><img src="assets/img/covers/luzu-trailer.jpg" alt="Luzu" loading="lazy"></div>
           <div class="marquee__item"><img src="assets/img/covers/fernet-branca.jpg" alt="Fernet Branca" loading="lazy"></div>
@@ -276,6 +359,9 @@
           <div class="marquee__item"><img src="assets/img/covers/luchitossj.jpg" alt="Luchito SSJ" loading="lazy"></div>
         </div>
         <div class="marquee__group" aria-hidden="true">
+          <div class="marquee__item"><img src="assets/img/covers/cero-cero.jpg" alt="" loading="lazy"></div>
+          <div class="marquee__item"><img src="assets/img/covers/hyrox-juana-uranga.jpg" alt="" loading="lazy"></div>
+          <div class="marquee__item"><img src="assets/img/covers/roze.jpg" alt="" loading="lazy"></div>
           <div class="marquee__item"><img src="assets/img/covers/heredero-gin.jpg" alt="" loading="lazy"></div>
           <div class="marquee__item"><img src="assets/img/covers/luzu-trailer.jpg" alt="" loading="lazy"></div>
           <div class="marquee__item"><img src="assets/img/covers/fernet-branca.jpg" alt="" loading="lazy"></div>
@@ -314,6 +400,11 @@
             <span class="contact__col-label">Social</span>
             <a href="https://instagram.com/tomyypena10" target="_blank" rel="noopener" class="contact__instagram">Instagram</a>
           </div>
+          <!-- Se muestra solo si hay número en js/main.js (WHATSAPP_NUMBER) -->
+          <div class="contact__col" id="waContact" hidden>
+            <span class="contact__col-label">Directo</span>
+            <a href="#" target="_blank" rel="noopener" class="contact__instagram contact__whatsapp">WhatsApp</a>
+          </div>
         </div>
 
         <div class="contact__row">
@@ -323,6 +414,8 @@
       </div>
     </section>
   </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/lenis@1.3.4/dist/lenis.min.js"></script>
 
   <script src="js/main.js"></script>
 </body>
